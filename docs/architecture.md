@@ -1,81 +1,81 @@
-# KDA and KDA-MUSA architecture
+# KDA 与 KDA-MUSA 架构
 
-## Upstream KDA workflow
+## 上游 KDA 工作流
 
 ```mermaid
 flowchart TD
-    Operator["Operator defines the task contract"] --> Agent["Coding agent in the task workspace"]
-    Prompt["KDA starter prompt and workflow"] --> Agent
-    Workspace["Task source, tests, baseline, and workloads"] --> Agent
-    Agent <-->|"Optional search and source trace"| Wiki["KernelWiki"]
-    Agent --> Draft["Draft and executable plan"]
-    Draft --> Edit["One candidate edit"]
-    Edit --> Validate{"Task validation passes?"}
-    Validate -->|"Yes"| Measure["Task evaluation command when applicable"]
-    Validate -->|"Failure"| Evidence["Record evidence and candidate parent"]
+    Operator["操作者定义任务契约"] --> Agent["任务工作区中的编码智能体"]
+    Prompt["KDA 启动提示词和工作流"] --> Agent
+    Workspace["任务源码、测试、基线和工作负载"] --> Agent
+    Agent <-->|"按需检索并追溯来源"| Wiki["KernelWiki"]
+    Agent --> Draft["计划草稿与可执行计划"]
+    Draft --> Edit["编辑一个候选方案"]
+    Edit --> Validate{"任务验证是否通过？"}
+    Validate -->|"通过"| Measure["按需执行任务评估命令"]
+    Validate -->|"失败"| Evidence["记录证据和父候选"]
     Measure --> Evidence
-    Agent -->|"Optional baseline or candidate profiling"| Ncu["NCU capture and analysis"]
-    Ncu -->|"Diagnostic evidence"| Evidence
-    Evidence --> Decide{"Apply the task promotion rule"}
-    Decide -->|"Revise or try another"| Agent
-    Decide -->|"Promote"| Selected["Selected implementation"]
-    Decide -->|"Blocker"| Report["Record rejection or blocker"]
-    Selected -->|"Optional CuTe-DSL release"| Export["Hugging Face export"]
+    Agent -->|"按需分析基线或候选的性能"| Ncu["NCU 采集与分析"]
+    Ncu -->|"诊断证据"| Evidence
+    Evidence --> Decide{"按任务规则决定是否晋升"}
+    Decide -->|"修改或尝试另一候选"| Agent
+    Decide -->|"晋升"| Selected["选定的实现"]
+    Decide -->|"遇到阻碍"| Report["记录拒绝原因或阻碍"]
+    Selected -->|"可选的 CuTe-DSL 发布步骤"| Export["Hugging Face 导出"]
 ```
 
-The optimization loop is directed by the coding agent following the workflow and the filled-in prompt. Each task provides the commands that operate on its code and its evidence. KernelWiki and NCU are skill entry points that the agent invokes when relevant. The exporter has its own CLI after candidate selection. [README.md:64–77](../README.md?plain=1#L64-L77), [CLAUDE.md:13–33](../CLAUDE.md?plain=1#L13-L33), [docs/agent-flow.md:11–50](agent-flow.md?plain=1#L11-L50), [prompts/basic-flow.md:18–39](../prompts/basic-flow.md?plain=1#L18-L39), [docs/huggingface-export.md:3–11](huggingface-export.md?plain=1#L3-L11).
+编码智能体遵循工作流和填写好的提示词，驱动优化循环。每项任务提供操作源码和证据所需的命令。智能体按需调用 KernelWiki 和 NCU 技能。选定候选后，可通过独立命令行入口导出。[README.md:64–77](../README.md?plain=1#L64-L77)、[CLAUDE.md:13–33](../CLAUDE.md?plain=1#L13-L33)、[docs/agent-flow.md:11–50](agent-flow.md?plain=1#L11-L50)、[prompts/basic-flow.md:18–39](../prompts/basic-flow.md?plain=1#L18-L39)、[docs/huggingface-export.md:3–11](huggingface-export.md?plain=1#L3-L11)。
 
-## KDA-MUSA target design
+## KDA-MUSA 目标设计
 
-The M0 boundary is the task contract, candidate snapshot, backend requests, and evaluator results. M1 establishes backend contracts with the Mock Backend. M2–M5 build the downstream execution and search components shown here. The architecture preserves the upstream sequence of contract, plan, candidate, validation, evidence, and decision. [docs/agent-flow.md:11–46](agent-flow.md?plain=1#L11-L46).
+M0 确定了任务契约、候选快照、后端请求和评测结果之间的边界。M1 通过模拟后端建立后端契约，M2 至 M5 实现图中的执行与搜索组件。架构沿用上游顺序，从契约到计划和候选方案，再到验证、证据和决策。[docs/agent-flow.md:11–46](agent-flow.md?plain=1#L11-L46)。
 
 ```mermaid
 flowchart TD
-    Core["KDA Core workflow and task contract"] --> Agent["Optimization Agent"]
-    Core --> Eval["Independent Evaluator"]
-    Agent -->|"Search by problem and target"| KB["KernelWiki and MUSA evidence"]
-    KB --> Gate["Hardware compatibility rules"]
-    Backend["Hardware Backend Interface"] -->|"Device capabilities"| Gate
-    Gate -->|"Eligible techniques"| Agent
-    Gate -->|"Unknown or unresolved"| Probe["Isolated verification queue"]
-    Probe -->|"Verification-only submission"| Manager
-    Agent -->|"Source and experiment hypothesis"| Manager["Candidate Manager"]
-    Manager -->|"Immutable candidate snapshot"| Eval
-    Eval <-->|"Compile, run, benchmark, profile"| Backend
-    Backend --> Nvidia["NVIDIA adapter"]
-    Backend --> Musa["MUSA adapter"]
-    Backend --> Mock["Mock Backend for CPU tests"]
-    Eval --> Store["Evaluator-owned results and raw artifacts"]
-    Store -->|"Scoped compatibility evidence and failures"| KB
-    Store -->|"Correctness and performance verdicts"| Manager
-    Store -->|"Measurements and diagnosis"| Agent
-    Manager -->|"Branch history and best candidates"| Controller["Iteration Controller"]
-    Controller -->|"Branch selection and budget"| Agent
+    Core["KDA 核心工作流和任务契约"] --> Agent["优化智能体"]
+    Core --> Eval["独立评测器"]
+    Agent -->|"按问题和目标平台检索"| KB["KernelWiki 与 MUSA 证据"]
+    KB --> Gate["硬件兼容性规则"]
+    Backend["硬件后端接口"] -->|"设备能力"| Gate
+    Gate -->|"符合条件的技术"| Agent
+    Gate -->|"兼容性未知或待确认"| Probe["隔离验证队列"]
+    Probe -->|"提交验证专用候选"| Manager
+    Agent -->|"源码与实验假设"| Manager["候选管理器"]
+    Manager -->|"不可变的候选快照"| Eval
+    Eval <-->|"编译、运行、基准测试和性能分析"| Backend
+    Backend --> Nvidia["NVIDIA 适配器"]
+    Backend --> Musa["MUSA 适配器"]
+    Backend --> Mock["供 CPU 测试使用的模拟后端"]
+    Eval --> Store["评测器管理的结果与原始产物"]
+    Store -->|"带适用范围的兼容性证据与失败记录"| KB
+    Store -->|"正确性和性能判定"| Manager
+    Store -->|"测量结果和诊断"| Agent
+    Manager -->|"分支历史及最佳候选"| Controller["迭代控制器"]
+    Controller -->|"分支选择和预算"| Agent
 ```
 
-| Responsibility | Upstream basis | KDA-MUSA design |
+| 职责 | 上游依据 | KDA-MUSA 设计 |
 | --- | --- | --- |
-| Core and task contract | Generic workflow and prompt [docs/agent-flow.md:5–33](agent-flow.md?plain=1#L5-L33) | A downstream machine-readable contract binds requirements, inputs, outputs, workload identities, timing protocol, and promotion criteria to a version. The agent reads a human-facing view of that contract. |
-| Hardware Backend Interface | Task-supplied commands and optional NVIDIA skills [CLAUDE.md:17–33](../CLAUDE.md?plain=1#L17-L33) | Device detection and capability discovery, compiler and runtime execution, correctness execution, benchmark and profiler adapters, and versioned metric mapping. A future NVIDIA adapter can wrap existing NVIDIA tooling behind the same operation boundaries. M1 tests those boundaries with mock inputs and fixtures. |
-| Independent Evaluator | Correctness followed by target-metric evidence [docs/agent-flow.md:15–20](agent-flow.md?plain=1#L15-L20) | The Evaluator owns run policy, reference outputs, measurements, and verdicts. It invokes the backend with approved inputs. The backend provides execution and measurements, and the Evaluator decides if they satisfy the contract. |
-| Knowledge | Provenance, capability tags, and source links [skills/KernelWiki/README.md:69–93](../skills/KernelWiki/README.md?plain=1#L69-L93) | A MUSA overlay adds hardware requirements, compatibility decisions, and append-only validation history referenced by technique ID. Deterministic admission rules gate the agent's use of retrieved techniques. |
-| Candidate Manager | File-based candidates and promotion evidence [docs/agent-flow.md:35–50](agent-flow.md?plain=1#L35-L50) | Store snapshots, lineage, attempt IDs, evidence links, and decisions. Maintain Global Best and Branch Best as references to validated snapshots. |
-| Iteration Controller | Repeat and decide in the agent session [docs/agent-flow.md:11–21](agent-flow.md?plain=1#L11-L21) | Manage branch state, minimum exploration, dynamic budget, duplicate detection, early stopping, and pruning with recorded reasons. |
+| 核心与任务契约 | 通用工作流和提示词。[docs/agent-flow.md:5–33](agent-flow.md?plain=1#L5-L33) | 机器可读的任务契约将需求、输入、输出、工作负载标识、计时协议和晋升标准绑定到同一版本。智能体读取契约的可读视图。 |
+| 硬件后端接口 | 任务提供的命令和可选的 NVIDIA 技能。[CLAUDE.md:17–33](../CLAUDE.md?plain=1#L17-L33) | 覆盖设备探测与能力识别、编译和运行、正确性用例执行、基准测试与性能分析适配，以及带版本的指标映射。后续 NVIDIA 适配器可以通过同一组操作接口封装现有工具。M1 使用模拟输入和测试用例验证接口边界。 |
+| 独立评测器 | 先验证正确性，再收集目标指标的证据。[docs/agent-flow.md:15–20](agent-flow.md?plain=1#L15-L20) | 评测器管理运行策略、参考输出、测量和判定。它使用符合契约的输入调用后端。后端负责执行和测量，评测器判断结果是否满足契约。 |
+| 知识库 | 来源记录、能力标签和来源链接。[skills/KernelWiki/README.md:69–93](../skills/KernelWiki/README.md?plain=1#L69-L93) | MUSA 知识扩展记录硬件要求、兼容性判定及按技术 ID 引用的验证历史。验证记录仅追加。确定性的准入规则决定智能体能否使用检索到的技术。 |
+| 候选管理器 | 以文件记录候选和晋升证据。[docs/agent-flow.md:35–50](agent-flow.md?plain=1#L35-L50) | 保存快照、继承关系、尝试 ID、证据链接和决策。用指向已验证快照的引用记录全局最佳和分支最佳。 |
+| 迭代控制器 | 在智能体会话中反复尝试和判断。[docs/agent-flow.md:11–21](agent-flow.md?plain=1#L11-L21) | 管理分支状态、最低探索预算、动态预算、重复检测、提前停止和剪枝，并记录决策原因。 |
 
-## Evaluator authority and evidence
+## 评测权限与证据
 
-- **Submission.** The agent writes candidate source and a hypothesis in its workspace. The Candidate Manager copies the submitted source into an immutable snapshot, records its content digest and parent, and supplies the Evaluator with a read-only reference. The evaluator-controlled contract, tests, baseline, datasets, and benchmarking code are versioned separately from candidate source.
-- **Execution.** A dedicated evaluator identity owns tests, benchmark code, criteria, and final records. Run compilation and candidate execution in a restricted worker process or container with a read-only snapshot and a private scratch area. The evaluator's supervisor retains write access to final records and compares worker outputs against evaluator-owned cases. Keep the benchmark launcher and event timing code evaluator-owned. Test this boundary in M2 with OS-level denied writes and a timed-out worker before running real GPU tasks.
-- **Order.** For a fixed candidate, task, workload, and target, check the build, launch, and correctness before taking benchmark measurements. Capture a profile when the task asks for one and the tool is available. Store the tool and device context, invocation and exit status, stage, artifact IDs, and observed or missing values. A required missing stage leaves promotion ineligible. A failure still yields a durable attempt record.
-- **Comparison.** Use the same device and environment, workload, dtype, tolerance, warmup, repeats, synchronization, and timing scope for baseline and candidate. Record raw timing samples and units alongside the contract's primary statistic and acceptance threshold. Kernel-only and end-to-end timing have different scopes. Profiler evidence explains performance, while the benchmark supplies the promotion measurement.
+- **提交。** 智能体在自己的工作区编写候选源码和实验假设。候选管理器将源码复制为不可变快照，记录内容摘要及父候选，并将只读引用交给评测器。评测器管理的任务契约、测试、基线、数据集及基准测试代码独立于候选源码进行版本管理。
+- **执行。** 由专用评测身份管理测试、基准代码、验收标准及最终记录。在权限受限的工作进程或容器中编译、执行候选，挂载只读快照并提供专用临时目录。评测器的监督进程可以写入最终记录，并使用评测器拥有的用例比较工作进程输出。基准测试启动器和事件计时代码也归评测器管理。M2 在实际 GPU 任务前，验证操作系统能拒绝越权写入，并测试工作进程超时。
+- **顺序。** 对固定的候选、任务、工作负载和目标平台，先检查构建、启动和正确性，再执行基准测试。任务有要求且工具可用时，采集性能分析报告。记录工具与设备信息、调用参数与退出状态、阶段、产物 ID，以及观测值或缺失项。缺少必需阶段时，候选无法晋升。失败的尝试也应持久化记录。
+- **对比。** 基线和候选使用相同的设备与环境、工作负载、数据类型、容差、预热、重复次数、同步方式和计时范围。保存计时原始样本及单位，并注明契约规定的主要统计量和验收阈值。记录计时覆盖单个内核还是端到端流程。性能分析证据用于解释性能表现，基准测试提供晋升所依据的测量结果。
 
-This boundary lets the agent propose code quickly while a stable evaluator establishes whether the change works. The pinned workflow already requires externally defined task commands and evidence before promotion. M2 gives those requirements an execution identity, filesystem permissions, and testable outputs. [docs/agent-flow.md:5–7](agent-flow.md?plain=1#L5-L7), [docs/agent-flow.md:23–50](agent-flow.md?plain=1#L23-L50).
+智能体可以快速提出修改，评测器则按稳定的规则判断结果。固定上游工作流已要求由任务提供命令，并在晋升前收集证据。M2 将把这些要求落实到执行身份、文件系统权限和可验证的输出。[docs/agent-flow.md:5–7](agent-flow.md?plain=1#L5-L7)、[docs/agent-flow.md:23–50](agent-flow.md?plain=1#L23-L50)。
 
-## Candidate lifecycle and search
+## 候选生命周期与搜索
 
-- Store each submitted snapshot by content digest with parent ID, branch ID, hypothesis, and append-only experiment history. A work item and its retries have distinct attempt IDs. Duplicate content under the same contract and evaluation context can reuse evidence with a reference to the original attempt.
-- An **Exploration Candidate** is a submitted trial. A **Rejected Candidate** retains its snapshot, result, and rejection reason. **Branch Best** and **Global Best** are pointers within the comparable task, target, and timing context. Promotion uses independent correctness and comparable performance. Ties retain the incumbent unless the contract defines a tie-breaker. If V1 is the current best, failed attempts append to history and the best pointer still resolves to V1.
-- For M4, reserve a minimum exploration allocation for each active branch within the global caps. Divide the remaining initial allocation in proportion to estimated performance headroom. Recompute allocations using recent measured gains relative to each branch's own best, remaining headroom, attempts, cost per experiment, and uncertainty. Count GPU time, iterations, and tokens separately. A new branch can earn further trials through progress on its own baseline even below the global best.
-- Pruning and early stopping apply to individual branches after their exploration floor or when a hard requirement rules out the branch. The controller ends the overall task when its contract is satisfied, all viable branches are exhausted, or a task-wide limit is reached. Parallel branches can generate independently. Use exclusive measurement windows per GPU to preserve comparability when experiments share hardware.
+- 按内容摘要存储每份候选快照，同时记录父候选 ID、分支 ID、实验假设和仅追加的实验历史。同一工作项的每次重试使用独立的尝试 ID。任务契约和评测条件相同且内容重复时，可以引用原尝试并复用证据。
+- **探索候选**是已提交的试验方案。**被拒候选**保留快照、结果和拒绝原因。**分支最佳**和**全局最佳**只引用任务、目标和计时条件可比的候选。晋升依据独立的正确性判定和可比的性能数据。性能持平时保留当前最佳，除非契约定义了判定规则。如果 V1 是当前最佳，失败的尝试只会追加到历史，最佳引用仍指向 V1。
+- M4 在全局预算上限内为每个活跃分支保留最低探索预算，再按预估的性能提升空间比例分配剩余初始预算。后续根据各分支相对自身最佳的近期实测增益、剩余提升空间、尝试次数、单次实验成本和不确定性重新分配。GPU 时间、迭代次数和词元数分别记账。新分支即使还未达到全局最佳，也能凭借相对自身基线取得的进展获得更多试验机会。
+- 分支用完最低探索预算，或有硬性要求表明该分支不可行时，才对其应用剪枝和提前停止。契约已满足、所有可行分支均已耗尽，或达到全任务上限时，控制器结束任务。不同分支可并行生成候选。多个实验共用硬件时，每块 GPU 的计时窗口应独占，以保持结果可比。
 
-The phased engineering and hardware acceptance criteria are in [adaptation_roadmap.md](adaptation_roadmap.md). The compatibility and metric rules are in [hardware_coupling.md](hardware_coupling.md).
+分阶段实现和硬件验收条件见路线图，兼容性和指标规则见硬件依赖文档。[适配路线图](adaptation_roadmap.md)、[硬件依赖与适配](hardware_coupling.md)。
