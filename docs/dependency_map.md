@@ -44,13 +44,13 @@ flowchart LR
 
 主仓库通过 Git 记录子模块依赖，各子模块有自己的命令行入口与许可证范围。KernelWiki 中的 `_wiki_root.py` 提供根目录路径，各命令直接读取语料。NCU 的采集和解析命令通过文件交换数据。导出器的输入来自选定候选与发布配置。[README.md:46–55](../README.md?plain=1#L46-L55)、[skills/KernelWiki/scripts/_wiki_root.py:31–67](../skills/KernelWiki/scripts/_wiki_root.py#L31-L67)、[skills/KernelWiki/scripts/query.py:85–101](../skills/KernelWiki/scripts/query.py#L85-L101)、[skills/ncu-report-skill/reference/01-workflow.md:90–132](../skills/ncu-report-skill/reference/01-workflow.md?plain=1#L90-L132)、[scripts/export_huggingface.py:222–255](../scripts/export_huggingface.py#L222-L255)。
 
-## KDA-MUSA 新增的接口
+## 国产异构平台新增的接口
 
-| 下游组件 | 沿用的 KDA 内容 | MUSA 所需能力 |
+| 下游组件 | 沿用的 KDA 内容 | 多后端所需能力 |
 | --- | --- | --- |
 | 后端与评测器 | 任务定义的正确性、计时和证据要求。[docs/agent-flow.md:23–50](agent-flow.md?plain=1#L23-L50) | 有类型定义的请求、设备与工具信息、独立的可信评测以及结构化的阶段结果。后端封装厂商的编译、启动、计时、性能分析及报告接口。 |
 | 知识检索与准入 | 页面 ID、页首元数据、来源、溯源信息和本地搜索。[skills/KernelWiki/README.md:40–85](../skills/KernelWiki/README.md?plain=1#L40-L85) | 添加带目标平台标签的知识扩展，检索结果进入候选生成前须通过有明确适用范围的兼容性检查。通过页面 ID 和版本引用已有语料。 |
 | 候选管理器与迭代控制器 | 草稿、计划、候选日志、基准日志和晋升约定。[docs/agent-flow.md:35–50](agent-flow.md?plain=1#L35-L50) | 管理不可变快照和受控写入，维护分支及全局最佳引用，记录可复现的尝试并按预算调度。可从记录生成可读日志。 |
-| 性能分析流程 | 每次运行独立归档，并提供可复查的解读。[skills/ncu-report-skill/reference/07-report-template.md:23–55](../skills/ncu-report-skill/reference/07-report-template.md?plain=1#L23-L55) | 使用 MUSA 原生工具采集和解析报告，规范化测量值并明确单位和可用性，根据已验证的指标语义诊断目标硬件。 |
+| 性能分析流程 | 每次运行独立归档，并提供可复查的解读。[skills/ncu-report-skill/reference/07-report-template.md:23–55](../skills/ncu-report-skill/reference/07-report-template.md?plain=1#L23-L55) | 按目标设备选择原生采集与解析工具，保存厂商指标及其语义。共用记录格式表达测量单位、范围、可用性和来源。MUSA 是首个验证对象。 |
 
 可选的 CUDA 发布流程有独立的运行入口。候选管理可参考其快照和摘要机制识别内容，同时需要支持原生源码并记录评测来源。[scripts/export_huggingface.py:70–90](../scripts/export_huggingface.py#L70-L90)、[scripts/export_huggingface.py:244–274](../scripts/export_huggingface.py#L244-L274)。
